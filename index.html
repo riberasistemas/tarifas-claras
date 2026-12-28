@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarifas Claras</title>
+<meta name="description" content="Cuánto cuesta mover tu BTC — bancos, exchanges, plataformas descentralizadas y la red — con la tarifa de red en vivo. Un proyecto de fnalysis.com.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  :root {
+    /* Paleta de fnalysis.com */
+    --paper: #0b0e14; --paper-raised: #131826; --ink: #e8ecf5; --ink-soft: #8590ad;
+    --line: #232b42; --line-soft: #1e2438;
+    --teal: #20e3a2; --teal-soft: rgba(32,227,162,0.14);
+    --gold: #ffcb47; --gold-soft: rgba(255,203,71,0.14);
+    --slate: #7c5cff; --slate-soft: rgba(124,92,255,0.14);
+    --plum: #ff5c7a; --plum-soft: rgba(255,92,122,0.14);
+    --good: #20e3a2; --good-soft: rgba(32,227,162,0.14);
+    --warn: #ffcb47; --warn-soft: rgba(255,203,71,0.14);
+    --bad: #ff5c7a; --bad-soft: rgba(255,92,122,0.14);
+    --accent: var(--teal);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    padding-inline: 20px; padding-block: 28px 60px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+  .topbar { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 22px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { font-family: inherit; font-weight: 700; font-size: 1.7rem; margin: 0; letter-spacing: -0.01em; }
+  .brand .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); align-self: center; }
+  .brand small { color: var(--ink-soft); font-size: 0.82rem; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 0.82rem; color: var(--ink-soft); }
+  .topbar-right a { color: var(--ink-soft); text-decoration: underline dotted; text-underline-offset: 3px; }
+
+  .lede { display: flex; justify-content: center; text-align: center; margin-bottom: 26px; }
+  .lede p { max-width: 620px; color: var(--ink-soft); font-size: 1.1rem; font-weight: 700; line-height: 1.55; margin: 0 auto; }
+
+  .statuspill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--ink-soft); white-space: nowrap; }
+  .statuspill .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+  .statuspill.offline .pulse { background: var(--warn); }
+
+  .amountbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 20px; box-shadow: var(--shadow);
+  }
+  .amountbar label { font-size: 0.84rem; color: var(--ink-soft); }
+  .amountbar input {
+    font: inherit; font-family: "IBM Plex Mono", monospace; font-size: 0.95rem; width: 110px;
+    padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  }
+  .amountbar .quicksums { display: flex; gap: 6px; }
+  .amountbar .quicksums button {
+    font: inherit; font-size: 0.76rem; cursor: pointer; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft);
+  }
+  .amountbar .quicksums button:hover { color: var(--ink); border-color: var(--accent); }
+  .amountbar .approx { font-size: 0.82rem; color: var(--ink-soft); margin-left: auto; }
+  .amountbar .approx b { color: var(--ink); font-weight: 600; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab { font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; padding: 9px 16px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--paper-raised); color: var(--ink-soft); }
+  .tab[aria-selected="true"] { color: #fff; border-color: transparent; }
+  .tab[data-domain="bancos"][aria-selected="true"] { background: var(--plum); }
+  .tab[data-domain="cex"][aria-selected="true"] { background: var(--teal); }
+  .tab[data-domain="dex"][aria-selected="true"] { background: var(--slate); }
+  .tab[data-domain="red"][aria-selected="true"] { background: var(--gold); }
+  .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .custody-note { font-size: 0.72rem; color: var(--ink-soft); margin: -10px 0 20px; }
+
+  .panel { display: none; } .panel.active { display: block; }
+  .card { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border-bottom: 1px solid var(--line-soft); }
+  .card-head h2 { font-family: inherit; font-weight: 700; font-size: 1.2rem; margin: 0; }
+  .card-head .scenario { font-size: 0.84rem; color: var(--ink-soft); }
+  .scenario b { color: var(--ink); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-weight: 600; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  th.num, td.num { text-align: right; }
+  td { padding: 13px 20px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .provider { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+  .pill.good { background: var(--good-soft); color: var(--good); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .final { font-weight: 700; font-size: 0.98rem; }
+  .cta { display: inline-block; font-size: 0.78rem; font-weight: 600; color: var(--accent); text-decoration: none; border: 1px solid var(--line); padding: 6px 12px; border-radius: 8px; white-space: nowrap; text-align: center; }
+  .cta:hover { border-color: var(--accent); }
+  .affiliate-tag { display: block; font-size: 0.68rem; color: var(--ink-soft); margin-top: 3px; font-weight: 400; white-space: normal; }
+  .perk-note { display: block; font-size: 0.68rem; color: var(--teal); margin-top: 3px; font-weight: 600; white-space: normal; }
+  .fee-note { display: block; font-size: 0.64rem; color: var(--ink-soft); margin-top: 2px; font-weight: 400; white-space: normal; }
+  .card-foot { padding: 12px 20px; font-size: 0.76rem; color: var(--ink-soft); background: var(--paper); border-top: 1px solid var(--line-soft); }
+  .livetag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 600; color: var(--good); background: var(--good-soft); padding: 2px 8px; border-radius: 999px; margin-left: 8px; }
+  .refnote { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; color: var(--ink-soft); background: var(--line-soft); padding: 4px 10px; border-radius: 999px; margin-bottom: 16px; }
+
+  footer { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--line); }
+  footer p { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.6; max-width: 70ch; margin: 0 0 10px; }
+  footer .brandnote { font-size: 0.76rem; color: var(--ink-soft); }
+  footer .brandnote b { color: var(--ink); }
+
+  @media (max-width: 620px) {
+    .card-head { flex-direction: column; align-items: flex-start; }
+    .provider { gap: 6px; }
+    .affiliate-tag { display: none; }
+    .amountbar .approx { margin-left: 0; width: 100%; }
+
+    /* Tablas en tarjetas apiladas en movil, nada de scroll horizontal ni recortes */
+    table { display: block; width: 100%; }
+    thead { display: none; }
+    tbody, tr { display: block; width: 100%; }
+    tr { padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
+    tr:last-child { border-bottom: none; }
+    td {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 5px 0; border-bottom: none; text-align: right;
+    }
+    td::before {
+      content: attr(data-label);
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--ink-soft); font-weight: 600; text-align: left; flex: none;
+    }
+    td:first-child {
+      padding-bottom: 9px; margin-bottom: 5px; border-bottom: 1px dashed var(--line-soft); text-align: left;
+    }
+    td:first-child::before { content: none; }
+    td:last-child { justify-content: flex-end; }
+    td:last-child::before { content: none; }
+  }
+
+  .fn-crumb { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 0.76rem; color: var(--ink-soft); padding-bottom: 10px; margin-bottom: 14px; }
+  .fn-crumb-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .fn-crumb-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-soft); text-decoration: none; }
+  .fn-crumb-brand:hover { color: var(--teal); }
+  .fn-crumb-logo { height: 22px; width: auto; object-fit: contain; }
+  .fn-crumb-brand b { color: var(--ink); }
+  .fn-crumb-back { color: var(--ink-soft); text-decoration: none; }
+  .fn-crumb-back:hover { color: var(--teal); }
+  .fn-crumb-right { display: flex; align-items: center; gap: 10px; }
+  .lang-switch { text-decoration: none; font-size: 0.72rem; font-weight: 800; color: var(--gold);
+    border: 1px solid var(--gold); border-radius: 20px; padding: 4px 11px; transition: background .15s ease, color .15s ease; }
+  .lang-switch:hover { background: var(--gold); color: var(--paper); }
+  .footer-card { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 26px 28px; }
+  .footer-card p { margin: 0 auto 12px; text-align: justify; text-justify: inter-word; line-height: 1.65; max-width: 640px; }
+  .footer-card p:last-child { margin-bottom: 0; }
+
+  .donate-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); text-align: center; }
+  .donate-box .donate-copy { font-style: italic; }
+  .donate-btns { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .donate-btns a, .donate-btns button {
+    font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--paper); color: var(--ink);
+  }
+  .donate-btns a:hover, .donate-btns button:hover { border-color: var(--teal); color: var(--teal); }
+  .donate-qrs { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-top: 10px; }
+  .donate-qrs figure { margin: 0; text-align: center; }
+  .donate-qrs img { border-radius: 10px; background: #fff; padding: 6px; display: block; }
+  .donate-qrs figcaption { font-size: 0.7rem; color: var(--ink-soft); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="fn-crumb">
+    <div class="fn-crumb-left">
+      <a href="/" class="fn-crumb-brand"><img src="/fnalysis-logo.png" alt="fnalysis" class="fn-crumb-logo"> fnalysis <b>/ TARIFAS CLARAS</b></a>
+      <a href="/" class="fn-crumb-back">&larr; volver a fnalysis</a>
+    </div>
+    <div class="fn-crumb-right">
+      <a href="/en/tarifas/" class="lang-switch">EN</a>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>Tarifas Claras</h1>
+      <small>cuánto cuesta mover tu BTC</small>
+    </div>
+    <div class="topbar-right">
+      <span id="status" class="statuspill"><span class="pulse"></span> Conectando con mempool.space…</span>
+      <a href="#como-ganamos">Si esta página te ha sido útil y nos concedes algo de valor, puedes ayudarnos a mejorar</a>
+    </div>
+  </div>
+
+  <div class="lede">
+    <p>Comparamos lo que de verdad cuesta mover tu bitcoin, a otra wallet, a otra persona, o cambiándolo a otra divisa, pasando por un banco, un exchange, una plataforma descentralizada, o solo la red.</p>
+  </div>
+
+  <div class="amountbar">
+    <label for="btc-amount">Importe a mover</label>
+    <input type="text" id="btc-amount" class="num" value="0.05" inputmode="decimal" aria-label="Cantidad de BTC">
+    <span>BTC</span>
+    <div class="quicksums">
+      <button type="button" data-set="0.001">0,001</button>
+      <button type="button" data-set="0.01">0,01</button>
+      <button type="button" data-set="0.05">0,05</button>
+      <button type="button" data-set="0.25">0,25</button>
+      <button type="button" data-set="1">1</button>
+    </div>
+    <span class="approx">≈ <b id="approx-eur">…</b></span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Vía para mover tu BTC">
+    <button class="tab" data-domain="bancos" role="tab" aria-selected="true">Bancos</button>
+    <button class="tab" data-domain="cex" role="tab" aria-selected="false">Exchanges (CEX)</button>
+    <button class="tab" data-domain="dex" role="tab" aria-selected="false">Descentralizado (DEX/P2P)</button>
+    <button class="tab" data-domain="red" role="tab" aria-selected="false">Solo la red <span class="livetag">● en vivo</span></button>
+  </div>
+  <p class="custody-note">Ordenado de menos a más autocustodia: un banco decide si te deja salir; la red nunca te lo pregunta.</p>
+
+  <!-- ===================== BANCOS ===================== -->
+  <section class="panel active" id="panel-bancos">
+    <span class="refnote">Tarifas revisadas a mano · se actualizan en cuanto cambian</span>
+    <div class="card">
+      <div class="card-head">
+        <h2>Sacar tu BTC de un banco a tu wallet</h2>
+        <div class="scenario"><span id="scenario-bancos">…</span></div>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Banco / bróker</th><th class="num">Fee de retiro</th><th class="num">¿Retiro externo?</th><th class="num">Coste total</th><th></th></tr></thead>
+        <tbody id="rows-bancos"></tbody>
+      </table></div>
+      <div class="card-foot">El coste más alto no siempre es un número: varios bancos directamente no dejan sacar el BTC a una wallet propia. Eso también es un precio.</div>
+    </div>
+  </section>
+
+  <!-- ===================== CEX ===================== -->
+  <section class="panel" id="panel-cex">
+    <span class="refnote">Tarifas revisadas a mano · se actualizan en cuanto cambian</span>
+    <div class="card">
+      <div class="card-head">
+        <h2>Retirar tu BTC de un exchange</h2>
+        <div class="scenario"><span id="scenario-cex">…</span></div>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Exchange</th><th class="num">Fee de retiro</th><th class="num">Coste total</th><th></th></tr></thead>
+        <tbody id="rows-cex"></tbody>
+      </table></div>
+      <div class="card-foot">Fee de retiro publicado por cada exchange, convertido a euros al precio actual de BTC. No incluye la comisión de haberlo comprado ahí.</div>
+    </div>
+  </section>
+
+  <!-- ===================== DEX / P2P ===================== -->
+  <section class="panel" id="panel-dex">
+    <span class="refnote">Tarifas revisadas a mano · se actualizan en cuanto cambian</span>
+    <div class="card">
+      <div class="card-head">
+        <h2>Vender tu BTC de forma descentralizada</h2>
+        <div class="scenario"><span id="scenario-dex">…</span></div>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Plataforma</th><th class="num">Fee de plataforma</th><th class="num">Prima típica</th><th class="num">Coste total</th><th></th></tr></thead>
+        <tbody id="rows-dex"></tbody>
+      </table></div>
+      <div class="card-foot">La prima sobre precio de mercado (spread real P2P) suele pesar más que la comisión de la plataforma — por eso va en columna propia, no escondida dentro del "fee".</div>
+    </div>
+  </section>
+
+  <!-- ===================== RED BITCOIN ===================== -->
+  <section class="panel" id="panel-red">
+    <span class="refnote">Fee de red y precio en vivo vía <a href="https://mempool.space" target="_blank" rel="noopener" style="color:inherit">mempool.space</a></span>
+    <div class="card">
+      <div class="card-head">
+        <h2>Enviar directamente por la red</h2>
+        <div class="scenario"><span id="scenario-red">…</span></div>
+      </div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Vía</th><th class="num">Tarifa de red</th><th class="num">Tiempo est.</th><th class="num">Coste total</th><th></th></tr></thead>
+        <tbody id="rows-red"></tbody>
+      </table></div>
+      <div class="card-foot" id="foot-red">Cargando datos en vivo…</div>
+    </div>
+  </section>
+
+  <footer id="como-ganamos">
+    <div class="footer-card">
+      <div class="donate-box" style="margin-top:0; padding-top:0; border-top:none;">
+        <p class="donate-copy">Es triste de pedir, pero es más triste tener que robar. Si quieres aportar tu granito de arena y hacer que seamos unos seres de luz aún más resplandecientes, puedes donar en los siguientes enlaces. Recuerda que compartir es amar, y donar es amar locamente.</p>
+        <div class="donate-btns">
+          <a href="lightning:securemiaow241@walletofsatoshi.com">Lightning ⚡</a>
+          <a href="https://ko-fi.com/fnalysis" target="_blank" rel="noopener">Donar por tarjeta (Ko-fi) 💛</a>
+          <button type="button" onclick="navigator.clipboard.writeText('bc1q0vnddahansq3xgx6a3qjrfns2993a5jjw4d60det2kdmaulduxgq95rheu'); this.textContent='Copiado ✓'; setTimeout(()=>this.textContent='Copiar dirección on-chain',1500)">Copiar dirección on-chain</button>
+          <button type="button" onclick="(navigator.share ? navigator.share({title:'Tarifas Claras', text:'Cuánto cuesta de verdad mover tu BTC, comparado.', url:location.href}) : (navigator.clipboard.writeText(location.href), this.textContent='Enlace copiado ✓', setTimeout(()=>this.textContent='Compartir 🔗',1500)))">Compartir 🔗</button>
+        </div>
+        <div class="donate-qrs">
+          <figure><img src="qr-lightning.png" alt="Código QR para donar por Lightning" width="120" height="120"><figcaption>Lightning</figcaption></figure>
+          <figure><img src="qr-onchain.png" alt="Código QR para donar on-chain" width="120" height="120"><figcaption>On-chain</figcaption></figure>
+        </div>
+      </div>
+
+      <p class="brandnote" style="margin-top:16px; padding-top:16px; border-top:1px solid var(--line-soft);"><b>Tarifas Claras</b> es el producto hermano de <a href="https://zntrphy.fnalysis.com/" target="_blank" rel="noopener">Zntrphy</a> bajo fnalysis.com, con dominio y código propios. Zntrphy nunca toca la red, es su garantía, y esta herramienta necesita hacerlo por definición. Zntrphy genera tus claves, y esto te dice qué te cuesta moverlas.</p>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ============================================================
+  // DATOS MANTENIDOS A MANO — actualízalos aquí, no en el HTML.
+  // "pct" = porcentaje sobre el valor movido. "flat" = importe fijo
+  // en la divisa indicada. "blocked" = no se puede retirar externamente.
+  // ============================================================
+  var DATA = {
+    bancos: [
+      { name: "Revolut", fee: { type: "flat_plus_pct", flat: 3, currency: "EUR", pct: 0 }, external: true, note: "~3 €, redes limitadas", affiliate: false, href: null },
+      { name: "Swissquote", fee: { type: "flat", flat: 10, currency: "USD" }, external: true, note: "10 USD fijos", affiliate: false, href: null },
+      { name: "PayPal (UE)", fee: { type: "pct", pct: 1 }, external: true, note: "+ fee de red", affiliate: false, href: null },
+      { name: "PayPal (Reino Unido)", fee: { type: "blocked" }, external: false, note: "tu BTC se queda ahí", affiliate: false, href: null },
+    ],
+    cex: [
+      { name: "Kraken", fee: { type: "flat_btc", btc: 0.000015 }, affiliate: true, href: "https://proinvite.kraken.com/rrru/nvx3vysw" },
+      { name: "Binance", fee: { type: "flat_btc", btc: 0.0000164 }, affiliate: false, href: null },
+      { name: "Coinbase", fee: { type: "flat_btc", btc: 0.00015 }, affiliate: false, href: null },
+      { name: "Bit2Me", fee: { type: "flat_btc", btc: 0.0002 }, affiliate: false, href: null },
+    ],
+    dex: [
+      { name: "RoboSats", platformPct: 0.50, premiumPct: 2, note: "varía según el coordinador (desde ~0,5%)", href: "#" },
+      { name: "Hodl Hodl", platformPct: 1.50, premiumPct: 3, affiliate: true, href: "https://hodlhodl.com/join/ETNJ" },
+      { name: "Bisq 1", platformPct: 1.30, premiumPct: 3, note: "maker+taker combinado; ~0,65% pagando en BSQ", href: "https://bisq.network/downloads/" },
+      { name: "Bisq 2 (Bisq Easy)", platformPct: 0, premiumPct: 12, note: "sin depósito de seguridad; reputación en vez de garantía", href: "https://bisq.network/bisq-easy/" },
+      { name: "Peach Bitcoin (vendedor)", platformPct: 0, premiumPct: 4, href: "#" },
+    ],
+  };
+  var TX_VBYTES = 140; // tamaño típico de una transacción de una entrada / dos salidas
+
+  // ============================================================
+  // ESTADO EN VIVO
+  // ============================================================
+  var state = { btcEUR: 62000, btcUSD: 66000, fees: { fastestFee: 28, halfHourFee: 12, hourFee: 8 }, live: false };
+
+  function fmtPct(n) {
+    return n.toFixed(2).replace(".", ",") + " %";
+  }
+  function fmtEUR(n) {
+    if (n < 0.01 && n > 0) return "<0,01 €";
+    return n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  }
+  function pill(tier) {
+    var cls = tier === "good" ? "good" : tier === "warn" ? "warn" : "bad";
+    var label = tier === "good" ? "barato" : tier === "warn" ? "medio" : "caro";
+    return '<span class="pill ' + cls + '">' + label + "</span>";
+  }
+  function tierFor(costEUR, cheap, mid) {
+    if (costEUR <= cheap) return "good";
+    if (costEUR <= mid) return "warn";
+    return "bad";
+  }
+  function affTag(row) {
+    return row.affiliate ? '<span class="affiliate-tag">enlace de afiliado</span>' : "";
+  }
+  function ctaCell(row, label) {
+    if (row.href === null) return '<span class="affiliate-tag" style="margin-top:0">' + (row.note || "") + "</span>";
+    return '<a class="cta" href="' + row.href + '">' + label + affTag(row) + "</a>";
+  }
+
+  function amountBTC() {
+    var v = parseFloat(document.getElementById("btc-amount").value);
+    return isFinite(v) && v > 0 ? v : 0.05;
+  }
+
+  function renderBancos() {
+    var amt = amountBTC(), valueEUR = amt * state.btcEUR;
+    var rows = DATA.bancos.map(function (r) {
+      var costEUR, costCell, extCell = r.external ? "Sí" : "No";
+      if (r.fee.type === "blocked") {
+        costCell = '<span class="pill bad">no disponible</span>';
+      } else {
+        if (r.fee.type === "flat_plus_pct") costEUR = r.fee.flat + valueEUR * (r.fee.pct / 100);
+        else if (r.fee.type === "flat") costEUR = r.fee.currency === "USD" ? r.fee.flat * (state.btcEUR / state.btcUSD) : r.fee.flat;
+        else if (r.fee.type === "pct") costEUR = valueEUR * (r.fee.pct / 100);
+        costCell = '<span class="final">' + fmtEUR(costEUR) + "</span> " + pill(tierFor(costEUR, 6, 15));
+      }
+      return "<tr><td><div class=\"provider\"><span class=\"swatch\" style=\"background:var(--plum)\"></span>" + r.name + "</div></td>" +
+        '<td class="num" data-label="Fee de retiro">' + (r.fee.type === "blocked" ? "—" : (r.note || "-")) + "</td>" +
+        '<td class="num" data-label="¿Retiro externo?">' + extCell + "</td>" +
+        '<td class="num" data-label="Coste total">' + costCell + "</td>" +
+        "<td>" + ctaCell(r, "Ir al proveedor") + "</td></tr>";
+    });
+    document.getElementById("rows-bancos").innerHTML = rows.join("");
+    document.getElementById("scenario-bancos").innerHTML = "Moviendo <b>" + amt + " BTC</b> (≈ " + fmtEUR(valueEUR) + ") a una wallet propia";
+  }
+
+  function renderCex() {
+    var amt = amountBTC(), valueEUR = amt * state.btcEUR;
+    var rows = DATA.cex.map(function (r) {
+      var costEUR = r.fee.btc * state.btcEUR;
+      return "<tr><td><div class=\"provider\"><span class=\"swatch\" style=\"background:var(--teal)\"></span>" + r.name + "</div></td>" +
+        '<td class="num" data-label="Fee de retiro">' + r.fee.btc.toFixed(7) + " BTC</td>" +
+        '<td class="num" data-label="Coste total"><span class="final">' + fmtEUR(costEUR) + "</span> " + pill(tierFor(costEUR, 2, 6)) + "</td>" +
+        "<td>" + ctaCell(r, "Ir al proveedor") + "</td></tr>";
+    });
+    document.getElementById("rows-cex").innerHTML = rows.join("");
+    document.getElementById("scenario-cex").innerHTML = "Moviendo <b>" + amt + " BTC</b> (≈ " + fmtEUR(valueEUR) + ") a una wallet propia";
+  }
+
+  function renderDex() {
+    var amt = amountBTC(), valueEUR = amt * state.btcEUR;
+    var rows = DATA.dex.map(function (r) {
+      var totalPct = r.platformPct + r.premiumPct;
+      var costEUR = valueEUR * (totalPct / 100);
+      return "<tr><td><div class=\"provider\"><span class=\"swatch\" style=\"background:var(--slate)\"></span>" + r.name + "</div></td>" +
+        '<td class="num" data-label="Fee de plataforma">' + fmtPct(r.platformPct) + (r.note ? '<span class="fee-note">' + r.note + '</span>' : '') + "</td>" +
+        '<td class="num" data-label="Prima típica">~' + r.premiumPct + " %</td>" +
+        '<td class="num" data-label="Coste total"><span class="final">' + fmtEUR(costEUR) + "</span> " + pill(tierFor(costEUR, 40, 100)) + "</td>" +
+        '<td><a class="cta" href="' + r.href + '">Ir a la plataforma' + affTag(r) + (r.perk ? '<span class="perk-note">' + r.perk + '</span>' : '') + '</a></td></tr>';
+    });
+    document.getElementById("rows-dex").innerHTML = rows.join("");
+    document.getElementById("scenario-dex").innerHTML = "Moviendo <b>" + amt + " BTC</b> (≈ " + fmtEUR(valueEUR) + "), sin intermediario custodio";
+  }
+
+  function renderRed() {
+    var amt = amountBTC(), valueEUR = amt * state.btcEUR;
+    var econSat = state.fees.hourFee, prioSat = state.fees.fastestFee;
+    var econEUR = (econSat * TX_VBYTES / 100000000) * state.btcEUR;
+    var prioEUR = (prioSat * TX_VBYTES / 100000000) * state.btcEUR;
+    var lnEUR = Math.max(1 / 100000000 * state.btcEUR, valueEUR * 0.0001);
+    var lnTier = lnEUR <= econEUR ? "good" : lnEUR <= prioEUR ? "warn" : "bad";
+    var rows = [
+      { name: "Lightning", rate: "~1 sat + 0,01 %", time: "&lt; 5 seg", cost: lnEUR, tier: lnTier, href: "#" },
+      { name: "On-chain · económica", rate: econSat + " sat/vB", time: "~1-3 bloques", cost: econEUR, tier: tierFor(econEUR, 1, 3), href: "https://mempool.space" },
+      { name: "On-chain · prioridad", rate: prioSat + " sat/vB", time: "próximo bloque", cost: prioEUR, tier: tierFor(prioEUR, 1, 3), href: "https://mempool.space" },
+    ];
+    var html = rows.map(function (r) {
+      return "<tr><td><div class=\"provider\"><span class=\"swatch\" style=\"background:var(--gold)\"></span>" + r.name + "</div></td>" +
+        '<td class="num" data-label="Tarifa de red">' + r.rate + "</td>" +
+        '<td class="num" data-label="Tiempo est.">' + r.time + "</td>" +
+        '<td class="num" data-label="Coste total"><span class="final">' + fmtEUR(r.cost) + "</span> " + pill(r.tier) + "</td>" +
+        '<td><a class="cta" href="' + r.href + '" target="_blank" rel="noopener">Ver mempool</a></td></tr>';
+    }).join("");
+    document.getElementById("rows-red").innerHTML = html;
+    document.getElementById("scenario-red").innerHTML = "Transacción de ~" + TX_VBYTES + " vB · de <b>" + amt + " BTC</b> (≈ " + fmtEUR(valueEUR) + ")";
+    document.getElementById("foot-red").textContent = state.live
+      ? "Datos en vivo de mempool.space — fee de red y precio de BTC actualizados hace unos segundos."
+      : "Sin conexión en vivo ahora mismo — mostrando la última referencia disponible (no son datos de mercado actuales).";
+  }
+
+  function renderAll() {
+    renderBancos(); renderCex(); renderDex(); renderRed();
+    document.getElementById("approx-eur").textContent = fmtEUR(amountBTC() * state.btcEUR);
+  }
+
+  function setStatus(live) {
+    var el = document.getElementById("status");
+    if (live) {
+      el.classList.remove("offline");
+      el.innerHTML = '<span class="pulse"></span> En vivo · mempool.space';
+    } else {
+      el.classList.add("offline");
+      el.innerHTML = '<span class="pulse"></span> Sin conexión en vivo — datos de referencia';
+    }
+  }
+
+  async function loadLiveData() {
+    try {
+      var pricesResp = await fetch("https://mempool.space/api/v1/prices");
+      var feesResp = await fetch("https://mempool.space/api/v1/fees/recommended");
+      if (!pricesResp.ok || !feesResp.ok) throw new Error("respuesta no OK");
+      var prices = await pricesResp.json();
+      var fees = await feesResp.json();
+      if (prices && prices.EUR) state.btcEUR = prices.EUR;
+      if (prices && prices.USD) state.btcUSD = prices.USD;
+      if (fees) state.fees = fees;
+      state.live = true;
+      setStatus(true);
+    } catch (err) {
+      state.live = false;
+      setStatus(false);
+      console.warn("Tarifas Claras: no se pudo conectar con mempool.space en vivo.", err);
+    }
+    renderAll();
+  }
+
+  // ---- eventos ----
+  document.getElementById("btc-amount").addEventListener("input", renderAll);
+  document.querySelectorAll(".quicksums button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.getElementById("btc-amount").value = btn.dataset.set;
+      renderAll();
+    });
+  });
+  var tabs = document.querySelectorAll(".tab");
+  var panels = {
+    bancos: document.getElementById("panel-bancos"),
+    cex: document.getElementById("panel-cex"),
+    dex: document.getElementById("panel-dex"),
+    red: document.getElementById("panel-red"),
+  };
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", "false"); });
+      tab.setAttribute("aria-selected", "true");
+      Object.keys(panels).forEach(function (k) { panels[k].classList.remove("active"); });
+      panels[tab.dataset.domain].classList.add("active");
+    });
+  });
+
+  // ---- arranque ----
+  renderAll();       // primero con datos de referencia, para que la página nunca se vea vacía
+  loadLiveData();     // luego intenta traer datos en vivo y vuelve a pintar
+  setInterval(loadLiveData, 60000); // y despues se refresca solo cada 60 s
+})();
+</script>
+</body>
+</html>

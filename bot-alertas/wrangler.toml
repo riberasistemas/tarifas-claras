@@ -1,0 +1,21 @@
+name = "tarifas-alertas-bot"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+# Cada 15 minutos mira la comisión de la red y avisa a quien toque
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+BOT_NAME = "Tarifas Claras"
+DATA_URL = "https://fnalysis.com/tarifas/datos.json"
+
+# Crea el KV con:  npx wrangler kv namespace create TARIFAS_BOT_KV
+# y pega aquí el id que te devuelva:
+[[kv_namespaces]]
+binding = "KV"
+id = "PEGA_AQUI_EL_ID_DEL_KV"
+
+# Secretos (no van en este archivo):
+#   npx wrangler secret put TELEGRAM_TOKEN     (el token que te da @BotFather)
+#   npx wrangler secret put WEBHOOK_SECRET     (una contraseña larga inventada, solo letras y números)
